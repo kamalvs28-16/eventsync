@@ -1,17 +1,27 @@
 {% extends "base.html" %}
+{% block title %}Home - EventSync{% endblock %}
 {% block content %}
 <div class="card">
   <h2>Welcome, {{ current_user.username }}</h2>
   <p>Your role: <strong>{{ current_user.role }}</strong></p>
+
   {% if current_user.role == "participant" %}
     <p><a href="{{ url_for('participant.sessions') }}">Register for a session and get a code</a></p>
+
   {% elif current_user.role == "checker" %}
-    <p><a href="{{ url_for('checker.kiosk') }}">Open the check-in kiosk</a></p>
+    <p>
+      <a href="{{ url_for('checker.kiosk') }}">Open the check-in kiosk</a> |
+      <a href="{{ url_for('live.dashboard') }}">Live dashboard</a>
+    </p>
+
   {% else %}
-    <p><a href="{{ url_for('organizer.manage') }}">Manage sessions</a> |
-       <a href="{{ url_for('organizer.registrations') }}">Registrations</a> |
-       <a href="{{ url_for('organizer.audit') }}">Audit log</a> |
-       <a href="{{ url_for('checker.kiosk') }}">Kiosk</a></p>
+    <p>
+      <a href="{{ url_for('organizer.manage') }}">Manage sessions</a> |
+      <a href="{{ url_for('organizer.registrations') }}">Registrations</a> |
+      <a href="{{ url_for('organizer.audit') }}">Audit log</a> |
+      <a href="{{ url_for('checker.kiosk') }}">Kiosk</a> |
+      <a href="{{ url_for('live.dashboard') }}">Live dashboard</a>
+    </p>
   {% endif %}
 </div>
 {% endblock %}

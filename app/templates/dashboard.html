@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Live dashboard - EventSync{% endblock %}
+{% block content %}
+<style>
+  .banner { padding: 10px 14px; border-radius: 4px; font-weight: 600; margin-bottom: 12px; }
+  .banner.ok { background: #def7ec; color: #03543f; }
+  .banner.stale { background: #fde8e8; color: #9b1c1c; }
+  .banner.wait { background: #fef3c7; color: #92400e; }
+  table.t { width: 100%; border-collapse: collapse; }
+  table.t th, table.t td { padding: 8px; border-bottom: 1px solid #e5e7eb; text-align: left; }
+  .bar { background: #e5e7eb; border-radius: 4px; height: 10px; width: 140px; }
+  .bar > div { background: #2b6cb0; height: 10px; border-radius: 4px; }
+  .full { color: #9b1c1c; font-weight: 600; }
+  .row { display: flex; gap: 12px; }
+  .row > * { flex: 1; }
+</style>
+
+<div class="card">
+  <h2>Live check-in dashboard</h2>
+  <div id="banner" class="banner wait">Connecting...</div>
+  <p>Last updated: <strong id="last">-</strong> &nbsp;|&nbsp;
+     Total checked in: <strong id="total">0</strong></p>
+
+  <table class="t">
+    <thead><tr><th>Session</th><th>Checked in / Capacity</th><th>Remaining</th><th></th></tr></thead>
+    <tbody id="summary"></tbody>
+  </table>
+  <p id="noSessions" hidden>No sessions yet.</p>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <h3>Recent check-ins</h3>
+  <div class="row">
+    <select id="sessionFilter"><option value="">All sessions</option></select>
+    <input id="search" placeholder="Search participant" maxlength="40">
+  </div>
+  <table class="t">
+    <thead><tr><th>Time</th><th>Participant</th><th>Kiosk</th></tr></thead>
+    <tbody id="checkins"></tbody>
+  </table>
+  <p id="empty" hidden>No check-ins yet.</p>
+  <p id="denied" hidden class="field-error">Permission denied. Please log in again.</p>
+</div>
+
+<script>
+const banner = document.getElementById("banner");
+const filter = document.getElementById("sessionFilter");
+const search = document.getElementById("search");
+let lastMsg = 0;
+let knownIds = "";
+
+function setStatus(state) {
+  if (state === "ok") { banner.textContent = "Live"; banner.className = "banner ok"; }
+  else if (state === "stale") {
+    banner.textContent = "Disconnected: data may be stale";
+    banner.className = "banner stale";
+  } else { banner.textContent = "Connecting..."; banner.className = "banner wait"; }
+}
+
+function cell(text) {
+  const td = document.createElement("td");
+  td.textContent = text;          // textContent, never innerHTML (prevents XSS)
+  return td;
+}
+
+function fillFilter(sessions) {
+  const ids = sessions.map(s => s.id).join(",");
+  if (ids === knownIds) return;   // only rebuild when the session list changes
+  knownIds = ids;
+  const keep = filter.value;
+  filter.replaceChildren(new Option("All sessions", ""));
+  sessions.forEach(s => filter.appendChild(new Option(s.title, s.id)));
+  filter.value = keep;
+}
+
+function render(data) {
+  document.getElementById("last").textContent =
+    new Date(data.generated_at_ms).toLocaleTimeString();
+  document.getElementById("total").textContent = data.total_checked_in;
+  document.getElementById("noSessions").hidden = data.sessions.length > 0;
+  fillFilter(data.sessions);
+
+  const body = document.getElementById("summary");
+  body.replaceChildren();
+  data.sessions.forEach(s => {
+    const tr = document.createElement("tr");
+    tr.appendChild(cell(s.title));
+    tr.appendChild(cell(s.checked_in + " / " + s.capacity));
+    tr.appendChild(cell(s.remaining));
+    const td = document.createElement("td");
+    const bar = document.createElement("div"); bar.className = "bar";
+    const fill = document.createElement("div");
+    fill.style.width = Math.min(100, Math.round(100 * s.checked_in / s.capacity)) + "%";
+    bar.appendChild(fill); td.appendChild(bar);
+    if (s.full) {
+      const f = document.createElement("span");
+      f.className = "full"; f.textContent = " FULL";
+      td.appendChild(f);
+    }
+    tr.appendChild(td);
+    body.appendChild(tr);
+  });
+}
+
+async function loadCheckins() {
+  const p = new URLSearchParams({ session_id: filter.value, q: search.value });
+  try {
+    const resp = await fetch("/api/checkins?" + p);
+    document.getElementById("denied").hidden = resp.status !== 403 && resp.status !== 401;
+    if (!resp.ok) return;
+    const rows = await resp.json();
+    const body = document.getElementById("checkins");
+    body.replaceChildren();
+    rows.forEach(r => {
+      const tr = document.createElement("tr");
+      tr.appendChild(cell(new Date(r.time).toLocaleTimeString()));
+      tr.appendChild(cell(r.user));
+      tr.appendChild(cell(r.kiosk));
+      body.appendChild(tr);
+    });
+    document.getElementById("empty").hidden = rows.length > 0;
+  } catch (e) { /* the banner already shows connection problems */ }
+}
+
+const es = new EventSource("/stream");
+es.onmessage = e => {
+  lastMsg = Date.now();
+  setStatus("ok");
+  render(JSON.parse(e.data));
+  loadCheckins();
+};
+es.onerror = () => setStatus("stale");     // the browser retries automatically
+
+// If no message arrives for 7 seconds, mark the data as stale
+setInterval(() => {
+  if (lastMsg && Date.now() - lastMsg > 7000) setStatus("stale");
+}, 1000);
+
+filter.onchange = loadCheckins;
+search.oninput = loadCheckins;
+</script>
+{% endblock %}
