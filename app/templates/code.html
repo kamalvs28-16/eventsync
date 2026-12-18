@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>Your check-in code</h2>
+  <p>Session: <strong>{{ ws.title }}</strong></p>
+  <p style="font-size:34px;letter-spacing:4px;font-family:monospace">{{ code }}</p>
+  <p>Valid for <strong id="left" data-ttl="{{ ttl }}">{{ ttl }}</strong> seconds. Show it to the volunteer at the door.</p>
+  <a href="{{ url_for('participant.sessions') }}">Back to sessions</a>
+</div>
+<script>
+const el = document.getElementById("left");
+let left = parseInt(el.dataset.ttl, 10);
+const t = setInterval(() => {
+  left--;
+  if (left <= 0) {
+    clearInterval(t);
+    el.textContent = "0 (expired, go back and request a new code)";
+  } else {
+    el.textContent = left;
+  }
+}, 1000);
+</script>
+{% endblock %}

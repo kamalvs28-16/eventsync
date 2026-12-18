@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>Registrations and codes</h2>
+  <p><a href="{{ url_for('organizer.manage') }}">Back</a></p>
+  <table width="100%" cellpadding="6">
+    <tr><th align="left">Participant</th><th align="left">Session</th>
+        <th align="left">Code</th><th align="left">Checked in</th><th></th></tr>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.user }}</td>
+      <td>{{ r.session }}</td>
+      <td>{{ r.code_status }}</td>
+      <td>{{ "yes" if r.checked_in else "no" }}</td>
+      <td>
+        {% if r.code_status == "active" %}
+        <form method="post" action="{{ url_for('organizer.revoke', reg_id=r.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit">Revoke</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5">No registrations yet.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>Audit log (latest 100)</h2>
+  <p><a href="{{ url_for('organizer.manage') }}">Back</a></p>
+  <table width="100%" cellpadding="6">
+    <tr><th align="left">Time (UTC)</th><th align="left">Actor</th><th align="left">Action</th>
+        <th align="left">Entity</th><th align="left">Old</th><th align="left">New</th>
+        <th align="left">Result</th></tr>
+    {% for a, username in rows %}
+    <tr>
+      <td>{{ a.created_at.strftime("%H:%M:%S") }}</td>
+      <td>{{ username or "-" }}</td>
+      <td>{{ a.action }}</td>
+      <td>{{ a.entity }}</td>
+      <td>{{ a.old_state or "" }}</td>
+      <td>{{ a.new_state or "" }}</td>
+      <td>{{ a.result }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7">No entries yet.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

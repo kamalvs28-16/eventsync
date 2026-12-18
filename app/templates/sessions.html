@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>Workshop sessions</h2>
+  <table width="100%" cellpadding="8">
+    <tr><th align="left">Session</th><th align="left">Capacity</th><th></th></tr>
+    {% for s in sessions %}
+    <tr>
+      <td>{{ s.title }}</td>
+      <td>{{ s.capacity }}</td>
+      <td>
+        {% if s.id in done %}
+          Checked in
+        {% else %}
+        <form method="post" action="{{ url_for('participant.register', session_id=s.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="primary" type="submit">
+            {{ "Get a new code" if s.id in mine else "Register and get code" }}
+          </button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

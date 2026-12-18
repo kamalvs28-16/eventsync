@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>Check-in kiosk</h2>
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    <label for="session_id">Session at this door</label>
+    {{ form.session_id() }}
+    <label for="code">Participant code</label>
+    {{ form.code(autofocus=true, autocomplete="off") }}
+    {% for e in form.code.errors %}<div class="field-error">{{ e }}</div>{% endfor %}
+    <button class="primary" type="submit">Check in</button>
+  </form>
+
+  {% if result %}
+    <div style="margin-top:16px">
+    {% if result.status == "checked_in" %}
+      <div class="flash ok">Checked in successfully.</div>
+    {% elif result.status == "already_checked_in" %}
+      <div class="flash" style="background:#e1effe;color:#1e429f">Already checked in. No new count added.</div>
+    {% else %}
+      <div class="flash error">Rejected: {{ result.reason.replace("_", " ") }}</div>
+    {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
