@@ -24,3 +24,5 @@ Werkzeug==3.1.9
 WTForms==3.3.2
 gunicorn
 psycopg2-binary
+gunicorn
+psycopg2-binary
